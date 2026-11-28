@@ -121,7 +121,7 @@ export const VolunteerDashboard: React.FC = () => {
                     <MapPin className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
                     <div>
                       <span className="font-bold text-white block">From (Donor):</span>
-                      <span>{task.donorId?.businessName} — {task.donorId?.address?.street || 'Bangalore'}</span>
+                      <span>{task.donorId?.businessName} — {task.donorId?.address?.street || 'Location not provided'}</span>
                     </div>
                   </div>
 
@@ -129,7 +129,7 @@ export const VolunteerDashboard: React.FC = () => {
                     <Navigation className="w-4 h-4 text-teal-400 flex-shrink-0 mt-0.5" />
                     <div>
                       <span className="font-bold text-white block">To (Recipient Shelter):</span>
-                      <span>{task.ngoId?.organizationName} — {task.ngoId?.address?.street || 'Bangalore'}</span>
+                      <span>{task.ngoId?.organizationName} — {task.ngoId?.address?.street || 'Location not provided'}</span>
                     </div>
                   </div>
                 </div>
@@ -214,15 +214,11 @@ export const VolunteerDashboard: React.FC = () => {
             type="text"
             value={enteredOtp}
             onChange={(e) => setEnteredOtp(e.target.value)}
-            placeholder="e.g. 482910"
+            placeholder="Enter the code provided by the donor"
             maxLength={6}
             required
             className="text-center font-mono text-xl tracking-widest font-extrabold"
           />
-
-          <p className="text-[11px] text-slate-400 text-center">
-            Tip: For seeded demo batches, the pre-generated OTP is <strong className="text-emerald-300">482910</strong>.
-          </p>
 
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="ghost" size="sm" onClick={() => setActivePickup(null)}>

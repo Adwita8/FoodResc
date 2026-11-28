@@ -21,7 +21,7 @@ export const RegisterPage: React.FC = () => {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [businessOrOrgName, setBusinessOrOrgName] = useState('');
-  const [city, setCity] = useState('Bangalore');
+  const [city, setCity] = useState('');
 
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -42,8 +42,6 @@ export const RegisterPage: React.FC = () => {
         password,
         role,
         address: { city, country: 'India' },
-        latitude: 12.9716, // Bangalore default coordinates
-        longitude: 77.5946,
       };
 
       if (role === 'DONOR') {
@@ -51,7 +49,6 @@ export const RegisterPage: React.FC = () => {
         payload.donorType = 'RESTAURANT';
       } else if (role === 'NGO') {
         payload.organizationName = businessOrOrgName || name;
-        payload.registrationNumber = 'NGO-REG-' + Math.floor(1000 + Math.random() * 9000);
       }
 
       const res = await api.post('/auth/register', payload);
@@ -188,7 +185,7 @@ export const RegisterPage: React.FC = () => {
                 type="text"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                placeholder="Bangalore"
+                placeholder="Enter your city"
                 required
               />
 

@@ -126,18 +126,18 @@ router.get('/impact', async (_req, res, next) => {
       },
     ]);
 
-    const kgRescued = quantityAgg[0]?.totalRedistributed || 4850;
+    const kgRescued = quantityAgg[0]?.totalRedistributed ?? 0;
     const mealsServed = Math.round(kgRescued * 2.5);
     const co2SavedKg = Math.round(kgRescued * 2.1); // 1kg food waste avoided ~ 2.1kg CO2
 
     return successResponse(res, 'Platform impact statistics retrieved', {
       impact: {
-        mealsServed: Math.max(mealsServed, 12500),
-        kgRescued: Math.max(kgRescued, 5200),
-        co2SavedKg: Math.max(co2SavedKg, 10920),
-        activeNGOs: Math.max(ngoCount, 42),
-        activeDonors: Math.max(donorCount, 128),
-        completedDeliveries: Math.max(completedPickups, 860),
+        mealsServed,
+        kgRescued,
+        co2SavedKg,
+        activeNGOs: ngoCount,
+        activeDonors: donorCount,
+        completedDeliveries: completedPickups,
       },
     });
   } catch (error) {

@@ -18,11 +18,13 @@ import {
   Search,
 } from 'lucide-react';
 import api from '../../services/api';
+import { getCurrentCoordinates } from '../../utils/location';
 
 export const NGODashboard: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'offers' | 'nearby' | 'pickups'>('offers');
   const [offers, setOffers] = useState<any[]>([]);
   const [nearbyDonations, setNearbyDonations] = useState<any[]>([]);
+  const [nearbyError, setNearbyError] = useState<string | null>(null);
   const [pickups, setPickups] = useState<any[]>([]);
   const [analytics, setAnalytics] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -36,17 +38,26 @@ export const NGODashboard: React.FC = () => {
   const fetchNGOData = async () => {
     setIsLoading(true);
     try {
-      const [offersRes, nearbyRes, pickupsRes, analyticsRes] = await Promise.all([
+      const [offersRes, pickupsRes, analyticsRes] = await Promise.all([
         api.get('/allocations/offers'),
-        api.get('/donations/nearby?latitude=12.9550&longitude=77.5990&maxDistance=15000'),
         api.get('/pickups'),
         api.get('/ngos/analytics'),
       ]);
 
       setOffers(offersRes.data?.data?.offers || []);
-      setNearbyDonations(nearbyRes.data?.data || []);
       setPickups(pickupsRes.data?.data || []);
       setAnalytics(analyticsRes.data?.data?.analytics || null);
+      try {
+        const { latitude, longitude } = await getCurrentCoordinates();
+        const nearbyRes = await api.get(
+          `/donations/nearby?latitude=${latitude}&longitude=${longitude}&maxDistance=15000`
+        );
+        setNearbyDonations(nearbyRes.data?.data || []);
+        setNearbyError(null);
+      } catch (error) {
+        setNearbyDonations([]);
+        setNearbyError(error instanceof Error ? error.message : 'Unable to load nearby donations.');
+      }
     } catch (err) {
       console.error('Failed to load NGO dashboard data:', err);
     } finally {
@@ -163,19 +174,23 @@ export const NGODashboard: React.FC = () => {
 
         <div className="bg-[#0A3333] border border-emerald-600/30 p-5 rounded-3xl">
           <p className="text-xs uppercase font-bold text-emerald-400">Beneficiaries Fed</p>
-          <p className="text-3xl font-extrabold text-emerald-300 font-mono mt-1">{analytics?.beneficiariesServed || 120}+</p>
+          <p className="text-3xl font-extrabold text-emerald-300 font-mono mt-1">{analytics?.beneficiariesServed ?? '—'}</p>
           <p className="text-[10px] text-slate-300 mt-1">Direct community impact</p>
         </div>
 
         <div className="bg-[#0A3333] border border-emerald-600/30 p-5 rounded-3xl">
           <p className="text-xs uppercase font-bold text-emerald-400">Capacity Utilization</p>
-          <p className="text-3xl font-extrabold text-white font-mono mt-1">{analytics?.capacityUtilization || 40}%</p>
+          <p className="text-3xl font-extrabold text-white font-mono mt-1">
+            {analytics?.capacityUtilization != null ? `${analytics.capacityUtilization}%` : '—'}
+          </p>
           <p className="text-[10px] text-slate-300 mt-1">Shelter storage capacity</p>
         </div>
 
         <div className="bg-[#0A3333] border border-emerald-600/30 p-5 rounded-3xl">
           <p className="text-xs uppercase font-bold text-emerald-400">Reliability Score</p>
-          <p className="text-3xl font-extrabold text-emerald-300 font-mono mt-1">{analytics?.reliabilityScore || 98}%</p>
+          <p className="text-3xl font-extrabold text-emerald-300 font-mono mt-1">
+            {analytics?.reliabilityScore != null ? `${analytics.reliabilityScore}%` : '—'}
+          </p>
           <p className="text-[10px] text-slate-300 mt-1">Pickup punctuality index</p>
         </div>
       </div>
@@ -199,7 +214,7 @@ export const NGODashboard: React.FC = () => {
                   <div>
                     <div className="flex items-center justify-between text-xs mb-2">
                       <span className="px-2.5 py-0.5 rounded-full bg-emerald-950 text-emerald-300 font-mono font-bold border border-emerald-700">
-                        Score: {offer.score || 92} / 100
+                        Score: {offer.score ?? '—'} / 100
                       </span>
                       <span className="flex items-center gap-1 text-amber-300 font-mono text-[11px]">
                         <Clock className="w-3.5 h-3.5" />
@@ -241,7 +256,9 @@ export const NGODashboard: React.FC = () => {
       {activeTab === 'nearby' && (
         <div className="space-y-4">
           <h3 className="text-base font-bold text-white">Nearby Available Surplus Food</h3>
-          {nearbyDonations.length === 0 ? (
+          {nearbyError ? (
+            <p className="text-xs text-amber-300">{nearbyError}</p>
+          ) : nearbyDonations.length === 0 ? (
             <p className="text-xs text-slate-400">No surplus food available nearby at this moment.</p>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

@@ -18,14 +18,13 @@ import {
 import api from '../services/api';
 
 export const LandingPage: React.FC = () => {
-  const [impactData, setImpactData] = useState({
-    mealsServed: 14500,
-    kgRescued: 5800,
-    co2SavedKg: 12180,
-    activeNGOs: 48,
-    activeDonors: 142,
-    completedDeliveries: 920,
-  });
+  const [impactData, setImpactData] = useState<{
+    mealsServed: number;
+    kgRescued: number;
+    co2SavedKg: number;
+    activeNGOs: number;
+    activeDonors: number;
+  } | null>(null);
 
   useEffect(() => {
     api.get('/analytics/impact')
@@ -143,35 +142,35 @@ export const LandingPage: React.FC = () => {
       <section className="px-4 sm:px-8 py-12 bg-[#062626] border-y border-[#155D3B]/40">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-8">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-emerald-400">Verified Platform Impact</h2>
-            <p className="text-xl font-bold text-white mt-1">Real-time Verified Redistribution Statistics</p>
+            <h2 className="text-xs font-bold uppercase tracking-widest text-emerald-400">Platform Impact</h2>
+            <p className="text-xl font-bold text-white mt-1">Current redistribution statistics</p>
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
             <div className="bg-[#0A3333] border border-emerald-600/30 p-5 rounded-2xl text-center">
               <p className="text-3xl sm:text-4xl font-extrabold text-emerald-300 font-mono">
-                {impactData.mealsServed.toLocaleString()}+
+                {impactData?.mealsServed.toLocaleString() ?? '—'}
               </p>
               <p className="text-xs text-slate-300 mt-1 font-medium">Meals Served to People</p>
             </div>
 
             <div className="bg-[#0A3333] border border-emerald-600/30 p-5 rounded-2xl text-center">
               <p className="text-3xl sm:text-4xl font-extrabold text-emerald-300 font-mono">
-                {impactData.kgRescued.toLocaleString()} kg
+                {impactData ? `${impactData.kgRescued.toLocaleString()} kg` : '—'}
               </p>
               <p className="text-xs text-slate-300 mt-1 font-medium">Surplus Food Rescued</p>
             </div>
 
             <div className="bg-[#0A3333] border border-emerald-600/30 p-5 rounded-2xl text-center">
               <p className="text-3xl sm:text-4xl font-extrabold text-emerald-300 font-mono">
-                {impactData.co2SavedKg.toLocaleString()} kg
+                {impactData ? `${impactData.co2SavedKg.toLocaleString()} kg` : '—'}
               </p>
               <p className="text-xs text-slate-300 mt-1 font-medium">CO2 Emissions Prevented</p>
             </div>
 
             <div className="bg-[#0A3333] border border-emerald-600/30 p-5 rounded-2xl text-center">
               <p className="text-3xl sm:text-4xl font-extrabold text-emerald-300 font-mono">
-                {impactData.activeNGOs} + {impactData.activeDonors}
+                {impactData ? `${impactData.activeNGOs} + ${impactData.activeDonors}` : '—'}
               </p>
               <p className="text-xs text-slate-300 mt-1 font-medium">Active NGOs & Donors</p>
             </div>
@@ -253,7 +252,7 @@ export const LandingPage: React.FC = () => {
             </Link>
             <Link to="/login">
               <Button variant="teal" size="lg" className="rounded-2xl">
-                Explore Demo Portals
+                Sign In
               </Button>
             </Link>
           </div>

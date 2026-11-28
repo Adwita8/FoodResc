@@ -5,21 +5,30 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 import { Spinner } from '../../components/ui/Spinner';
 import { Utensils, CheckCircle, Clock, MapPin, ShieldCheck } from 'lucide-react';
 import api from '../../services/api';
+import { getCurrentCoordinates } from '../../utils/location';
 
 export const BeneficiaryDashboard: React.FC = () => {
   const [requests, setRequests] = useState<any[]>([]);
   const [nearbyDonations, setNearbyDonations] = useState<any[]>([]);
+  const [nearbyError, setNearbyError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const fetchBeneficiaryData = async () => {
     setIsLoading(true);
     try {
-      const [requestsRes, donationsRes] = await Promise.all([
-        api.get('/beneficiaries/requests'),
-        api.get('/donations/nearby?latitude=12.9716&longitude=77.5946&maxDistance=10000'),
-      ]);
+      const requestsRes = await api.get('/beneficiaries/requests');
       setRequests(requestsRes.data?.data?.requests || []);
-      setNearbyDonations(donationsRes.data?.data || []);
+      try {
+        const { latitude, longitude } = await getCurrentCoordinates();
+        const donationsRes = await api.get(
+          `/donations/nearby?latitude=${latitude}&longitude=${longitude}&maxDistance=10000`
+        );
+        setNearbyDonations(donationsRes.data?.data || []);
+        setNearbyError(null);
+      } catch (error) {
+        setNearbyDonations([]);
+        setNearbyError(error instanceof Error ? error.message : 'Unable to load nearby donations.');
+      }
     } catch (err) {
       console.error('Failed to load beneficiary data:', err);
     } finally {
@@ -59,7 +68,9 @@ export const BeneficiaryDashboard: React.FC = () => {
       {/* Available food nearby */}
       <div className="space-y-4">
         <h3 className="text-base font-bold text-white">Available Food Near You</h3>
-        {nearbyDonations.length === 0 ? (
+        {nearbyError ? (
+          <p className="text-xs text-amber-300">{nearbyError}</p>
+        ) : nearbyDonations.length === 0 ? (
           <p className="text-xs text-slate-400">No surplus portions listed currently in your neighborhood.</p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

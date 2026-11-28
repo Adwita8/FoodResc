@@ -87,3 +87,52 @@
 {"level":"info","message":"  Health Check: http://localhost:5000/api/health ","service":"foodrescue-backend","timestamp":"2026-11-28 11:07:46"}
 {"level":"info","message":"===============================================","service":"foodrescue-backend","timestamp":"2026-11-28 11:07:46"}
 {"level":"info","message":"Received SIGINT. Shutting down gracefully...","service":"foodrescue-backend","timestamp":"2026-11-28 11:08:15"}
+{"level":"info","message":"Initializing FoodRescue Backend Services...","service":"foodrescue-backend","timestamp":"2026-11-28 11:10:15"}
+{"level":"info","message":"MongoDB connected successfully","service":"foodrescue-backend","timestamp":"2026-11-28 11:10:16"}
+{"level":"info","message":"Starting background expiry monitor service (interval: 60s)...","service":"foodrescue-backend","timestamp":"2026-11-28 11:10:16"}
+{"level":"info","message":"===============================================","service":"foodrescue-backend","timestamp":"2026-11-28 11:10:17"}
+{"level":"info","message":"  FoodRescue API is online on PORT: 5000  ","service":"foodrescue-backend","timestamp":"2026-11-28 11:10:17"}
+{"level":"info","message":"  Environment: development                  ","service":"foodrescue-backend","timestamp":"2026-11-28 11:10:17"}
+{"level":"info","message":"  Health Check: http://localhost:5000/api/health ","service":"foodrescue-backend","timestamp":"2026-11-28 11:10:17"}
+{"level":"info","message":"===============================================","service":"foodrescue-backend","timestamp":"2026-11-28 11:10:17"}
+{"level":"info","message":"Initializing FoodRescue Backend Services...","service":"foodrescue-backend","timestamp":"2026-11-28 11:33:35"}
+{"level":"info","message":"Initializing FoodRescue Backend Services...","service":"foodrescue-backend","timestamp":"2026-11-28 11:33:35"}
+{"level":"info","message":"MongoDB connected successfully","service":"foodrescue-backend","timestamp":"2026-11-28 11:33:36"}
+{"level":"info","message":"Starting background expiry monitor service (interval: 60s)...","service":"foodrescue-backend","timestamp":"2026-11-28 11:33:36"}
+{"level":"info","message":"===============================================","service":"foodrescue-backend","timestamp":"2026-11-28 11:33:36"}
+{"level":"info","message":"  FoodRescue API is online on PORT: 5000  ","service":"foodrescue-backend","timestamp":"2026-11-28 11:33:36"}
+{"level":"info","message":"  Environment: development                  ","service":"foodrescue-backend","timestamp":"2026-11-28 11:33:36"}
+{"level":"info","message":"  Health Check: http://localhost:5000/api/health ","service":"foodrescue-backend","timestamp":"2026-11-28 11:33:36"}
+{"level":"info","message":"===============================================","service":"foodrescue-backend","timestamp":"2026-11-28 11:33:36"}
+{"level":"info","message":"MongoDB connected successfully","service":"foodrescue-backend","timestamp":"2026-11-28 11:33:36"}
+{"level":"info","message":"Initializing FoodRescue Backend Services...","service":"foodrescue-backend","timestamp":"2026-11-28 11:40:07"}
+{"level":"info","message":"MongoDB connected successfully","service":"foodrescue-backend","timestamp":"2026-11-28 11:40:08"}
+{"level":"info","message":"Initializing FoodRescue Backend Services...","service":"foodrescue-backend","timestamp":"2026-11-28 11:43:18"}
+{"level":"info","message":"MongoDB connected successfully","service":"foodrescue-backend","timestamp":"2026-11-28 11:43:19"}
+{"level":"info","message":"Initializing FoodRescue Backend Services...","service":"foodrescue-backend","timestamp":"2026-11-28 11:45:54"}
+{"level":"info","message":"MongoDB connected successfully","service":"foodrescue-backend","timestamp":"2026-11-28 11:45:56"}
+{"level":"info","message":"Starting background expiry monitor service (interval: 60s)...","service":"foodrescue-backend","timestamp":"2026-11-28 11:45:56"}
+{"level":"info","message":"===============================================","service":"foodrescue-backend","timestamp":"2026-11-28 11:45:56"}
+{"level":"info","message":"  FoodRescue API is online on PORT: 5000  ","service":"foodrescue-backend","timestamp":"2026-11-28 11:45:56"}
+{"level":"info","message":"  Environment: development                  ","service":"foodrescue-backend","timestamp":"2026-11-28 11:45:56"}
+{"level":"info","message":"  Health Check: http://localhost:5000/api/health ","service":"foodrescue-backend","timestamp":"2026-11-28 11:45:56"}
+{"level":"info","message":"===============================================","service":"foodrescue-backend","timestamp":"2026-11-28 11:45:56"}
+{"level":"info","message":"Initializing FoodRescue Backend Services...","service":"foodrescue-backend","timestamp":"2026-11-28 12:07:05"}
+{"level":"info","message":"MongoDB connected successfully","service":"foodrescue-backend","timestamp":"2026-11-28 12:07:07"}
+{"level":"info","message":"Initializing FoodRescue Backend Services...","service":"foodrescue-backend","timestamp":"2026-11-28 12:08:55"}
+{"level":"info","message":"MongoDB connected successfully","service":"foodrescue-backend","timestamp":"2026-11-28 12:08:56"}
+{"level":"info","message":"Starting background expiry monitor service (interval: 60s)...","service":"foodrescue-backend","timestamp":"2026-11-28 12:08:56"}
+{"level":"info","message":"===============================================","service":"foodrescue-backend","timestamp":"2026-11-28 12:08:56"}
+{"level":"info","message":"  FoodRescue API is online on PORT: 5000  ","service":"foodrescue-backend","timestamp":"2026-11-28 12:08:56"}
+{"level":"info","message":"  Environment: development                  ","service":"foodrescue-backend","timestamp":"2026-11-28 12:08:56"}
+{"level":"info","message":"  Health Check: http://localhost:5000/api/health ","service":"foodrescue-backend","timestamp":"2026-11-28 12:08:56"}
+{"level":"info","message":"===============================================","service":"foodrescue-backend","timestamp":"2026-11-28 12:08:56"}
+{"level":"info","message":"Initializing FoodRescue Backend Services...","service":"foodrescue-backend","timestamp":"2026-11-28 12:09:10"}
+{"level":"info","message":"MongoDB connected successfully","service":"foodrescue-backend","timestamp":"2026-11-28 12:09:11"}
+{"level":"info","message":"Starting background expiry monitor service (interval: 60s)...","service":"foodrescue-backend","timestamp":"2026-11-28 12:09:11"}
+{"level":"info","message":"===============================================","service":"foodrescue-backend","timestamp":"2026-11-28 12:09:11"}
+{"level":"info","message":"  FoodRescue API is online on PORT: 5000  ","service":"foodrescue-backend","timestamp":"2026-11-28 12:09:11"}
+{"level":"info","message":"  Environment: development                  ","service":"foodrescue-backend","timestamp":"2026-11-28 12:09:11"}
+{"level":"info","message":"  Health Check: http://localhost:5000/api/health ","service":"foodrescue-backend","timestamp":"2026-11-28 12:09:11"}
+{"level":"info","message":"===============================================","service":"foodrescue-backend","timestamp":"2026-11-28 12:09:11"}
+{"level":"info","message":"Received SIGINT. Shutting down gracefully...","service":"foodrescue-backend","timestamp":"2026-11-28 12:09:58"}

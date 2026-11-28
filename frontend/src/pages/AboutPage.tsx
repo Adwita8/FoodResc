@@ -41,7 +41,7 @@ export const AboutPage: React.FC = () => {
         <div className="bg-[#0D4F4F] border border-emerald-600/40 rounded-3xl p-8 space-y-4 text-center">
           <h2 className="text-2xl font-bold text-white">Zero Food Waste in Indian Metros</h2>
           <p className="text-xs text-slate-200 max-w-xl mx-auto leading-relaxed">
-            Operating across major commercial hubs including Bangalore and Hyderabad, FoodRescue unites hospitality chains, neighborhood bakeries, and community organizations under one cohesive, verifiable network.
+            FoodRescue unites hospitality businesses, neighborhood bakeries, and community organizations under one cohesive, verifiable network.
           </p>
         </div>
       </div>

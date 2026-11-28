@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
-import { HeartHandshake, Lock, Mail, ShieldAlert, Sparkles } from 'lucide-react';
+import { HeartHandshake, Lock, Mail, ShieldAlert } from 'lucide-react';
 import api from '../services/api';
 
 export const LoginPage: React.FC = () => {
@@ -39,12 +39,6 @@ export const LoginPage: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const fillQuickCredentials = (demoEmail: string) => {
-    setEmail(demoEmail);
-    setPassword('Password@123');
-    setError(null);
   };
 
   return (
@@ -105,50 +99,6 @@ export const LoginPage: React.FC = () => {
             </Button>
           </form>
 
-          {/* Quick Demo Logins for Pair-Programming & Evaluation */}
-          <div className="mt-6 pt-5 border-t border-emerald-600/20 space-y-2.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-300 uppercase tracking-wider">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>One-Click Demo Accounts</span>
-            </div>
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <button
-                type="button"
-                onClick={() => fillQuickCredentials('admin@foodrescue.org')}
-                className="p-2 rounded-xl bg-[#062626] hover:bg-[#083636] border border-emerald-700/40 text-left transition-all"
-              >
-                <span className="font-bold text-white block text-[11px]">Administrator</span>
-                <span className="text-[10px] text-slate-400">Platform Control</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => fillQuickCredentials('donor.taj@foodrescue.org')}
-                className="p-2 rounded-xl bg-[#062626] hover:bg-[#083636] border border-emerald-700/40 text-left transition-all"
-              >
-                <span className="font-bold text-white block text-[11px]">Food Donor</span>
-                <span className="text-[10px] text-slate-400">Hotel & Banquet</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => fillQuickCredentials('ngo.ashajyothi@foodrescue.org')}
-                className="p-2 rounded-xl bg-[#062626] hover:bg-[#083636] border border-emerald-700/40 text-left transition-all"
-              >
-                <span className="font-bold text-white block text-[11px]">NGO Shelter</span>
-                <span className="text-[10px] text-slate-400">Claim & Distribute</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => fillQuickCredentials('volunteer.karthik@foodrescue.org')}
-                className="p-2 rounded-xl bg-[#062626] hover:bg-[#083636] border border-emerald-700/40 text-left transition-all"
-              >
-                <span className="font-bold text-white block text-[11px]">Volunteer</span>
-                <span className="text-[10px] text-slate-400">Pickup & OTP</span>
-              </button>
-            </div>
-          </div>
         </div>
 
         {/* Footer link */}

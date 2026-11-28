@@ -154,7 +154,7 @@ export const AdminDashboard: React.FC = () => {
                 <TrendingUp className="w-4 h-4 text-emerald-400" />
               </div>
               <p className="text-2xl sm:text-3xl font-extrabold text-emerald-300 font-mono">
-                {stats?.successRate || 95}%
+                {stats?.successRate ?? '—'}{stats?.successRate != null ? '%' : ''}
               </p>
               <p className="text-[11px] text-slate-300 mt-1">Successful Pickups & Deliveries</p>
             </div>
@@ -165,7 +165,7 @@ export const AdminDashboard: React.FC = () => {
                 <Users className="w-4 h-4 text-emerald-400" />
               </div>
               <p className="text-2xl sm:text-3xl font-extrabold text-white font-mono">
-                {stats?.totalBeneficiariesServed?.toLocaleString() || 1200}+
+                {stats?.totalBeneficiariesServed?.toLocaleString() ?? '—'}
               </p>
               <p className="text-[11px] text-slate-300 mt-1">Direct community impact</p>
             </div>
@@ -196,7 +196,7 @@ export const AdminDashboard: React.FC = () => {
                 <Truck className="w-4 h-4 text-emerald-400" />
                 Completed Pickups
               </h3>
-              <p className="text-2xl font-bold text-emerald-300">{stats?.completedPickups || 12}</p>
+              <p className="text-2xl font-bold text-emerald-300">{stats?.completedPickups ?? '—'}</p>
               <p className="text-xs text-slate-400 mt-1">Verified OTP handovers</p>
             </div>
           </div>
@@ -225,8 +225,10 @@ export const AdminDashboard: React.FC = () => {
                     <tr key={d._id} className="hover:bg-white/5">
                       <td className="py-3.5 px-4 font-semibold text-white">{d.businessName}</td>
                       <td className="py-3.5 px-4">{d.donorType}</td>
-                      <td className="py-3.5 px-4">{d.address?.city || 'Bangalore'}</td>
-                      <td className="py-3.5 px-4 font-mono">{d.reliabilityScore || 85}%</td>
+                      <td className="py-3.5 px-4">{d.address?.city || '—'}</td>
+                      <td className="py-3.5 px-4 font-mono">
+                        {d.reliabilityScore != null ? `${d.reliabilityScore}%` : '—'}
+                      </td>
                       <td className="py-3.5 px-4">
                         <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
                           d.verificationStatus === 'APPROVED' ? 'bg-emerald-950 text-emerald-300 border border-emerald-700' : 'bg-amber-950 text-amber-300 border border-amber-700'
@@ -273,7 +275,7 @@ export const AdminDashboard: React.FC = () => {
                       <td className="py-3.5 px-4 font-semibold text-white">{ngo.organizationName}</td>
                       <td className="py-3.5 px-4 font-mono">{ngo.registrationNumber || 'N/A'}</td>
                       <td className="py-3.5 px-4 font-mono">{ngo.maximumCapacity} portions</td>
-                      <td className="py-3.5 px-4 font-mono">{ngo.beneficiaryCount || 50}</td>
+                      <td className="py-3.5 px-4 font-mono">{ngo.beneficiaryCount ?? '—'}</td>
                       <td className="py-3.5 px-4">
                         <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
                           ngo.verificationStatus === 'APPROVED' ? 'bg-emerald-950 text-emerald-300 border border-emerald-700' : 'bg-amber-950 text-amber-300 border border-amber-700'

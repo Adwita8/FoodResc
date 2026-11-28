@@ -5,6 +5,7 @@ import { Card } from '../../components/ui/Card';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { Spinner } from '../../components/ui/Spinner';
 import { Modal } from '../../components/ui/Modal';
+import { getCurrentCoordinates } from '../../utils/location';
 import {
   PlusCircle,
   Utensils,
@@ -12,7 +13,6 @@ import {
   Clock,
   ShieldCheck,
   AlertCircle,
-  KeyRound,
 } from 'lucide-react';
 import api from '../../services/api';
 
@@ -26,12 +26,12 @@ export const DonorDashboard: React.FC = () => {
   const [foodName, setFoodName] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('COOKED_MEALS');
-  const [totalQuantity, setTotalQuantity] = useState('50');
+  const [totalQuantity, setTotalQuantity] = useState('');
   const [quantityUnit, setQuantityUnit] = useState('PORTIONS');
-  const [safeHours, setSafeHours] = useState('6');
-  const [pickupHours, setPickupHours] = useState('3');
-  const [pickupAddress, setPickupAddress] = useState('MG Road Dispatch Bay, Bangalore');
-  const [storageRequirements, setStorageRequirements] = useState('Keep warm above 65°C');
+  const [safeHours, setSafeHours] = useState('');
+  const [pickupHours, setPickupHours] = useState('');
+  const [pickupAddress, setPickupAddress] = useState('');
+  const [storageRequirements, setStorageRequirements] = useState('');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -65,6 +65,7 @@ export const DonorDashboard: React.FC = () => {
       const now = new Date();
       const safeDeadline = new Date(now.getTime() + parseInt(safeHours) * 60 * 60 * 1000);
       const pickupDeadline = new Date(now.getTime() + parseInt(pickupHours) * 60 * 60 * 1000);
+      const { latitude, longitude } = await getCurrentCoordinates();
 
       await api.post('/donations', {
         foodName,
@@ -78,8 +79,8 @@ export const DonorDashboard: React.FC = () => {
         pickupDeadline: pickupDeadline.toISOString(),
         storageRequirements,
         pickupAddress,
-        latitude: 12.9750,
-        longitude: 77.6080,
+        latitude,
+        longitude,
       });
 
       setShowAddModal(false);
@@ -145,7 +146,7 @@ export const DonorDashboard: React.FC = () => {
         <div className="bg-[#0A3333] border border-emerald-600/30 p-5 rounded-3xl">
           <p className="text-xs uppercase font-bold text-emerald-400">Reliability Score</p>
           <p className="text-3xl font-extrabold text-emerald-300 font-mono mt-1">
-            {analytics?.reliabilityScore || 95}%
+            {analytics?.reliabilityScore ?? '—'}{analytics?.reliabilityScore != null ? '%' : ''}
           </p>
           <p className="text-[10px] text-slate-300 mt-1">On-time handover rating</p>
         </div>
@@ -171,7 +172,6 @@ export const DonorDashboard: React.FC = () => {
                   <th className="py-3 px-4">Pickup Deadline</th>
                   <th className="py-3 px-4">Safe Expiry</th>
                   <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Handover OTP</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-emerald-800/30">
@@ -190,16 +190,6 @@ export const DonorDashboard: React.FC = () => {
                     </td>
                     <td className="py-3.5 px-4">
                       <StatusBadge status={d.status} />
-                    </td>
-                    <td className="py-3.5 px-4 text-right">
-                      {d.status === 'PICKUP_SCHEDULED' ? (
-                        <span className="inline-flex items-center gap-1 font-mono font-bold text-xs bg-amber-950 text-amber-300 px-2.5 py-1 rounded-xl border border-amber-700">
-                          <KeyRound className="w-3.5 h-3.5" />
-                          482910
-                        </span>
-                      ) : (
-                        <span className="text-[11px] text-slate-500">—</span>
-                      )}
                     </td>
                   </tr>
                 ))}
@@ -308,6 +298,7 @@ export const DonorDashboard: React.FC = () => {
             type="text"
             value={pickupAddress}
             onChange={(e) => setPickupAddress(e.target.value)}
+            helperText="Allow location access when publishing so nearby matching uses your current coordinates."
             required
           />
 
