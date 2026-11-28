@@ -4,7 +4,7 @@
   "description": "Production-ready backend for FoodRescue platform",
   "main": "dist/server.js",
   "scripts": {
-    "dev": "tsx watch src/server.ts",
+    "dev": "nodemon --watch src --ext ts --exec tsx src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
     "worker": "tsx src/workers/index.ts",
