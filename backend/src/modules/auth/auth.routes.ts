@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
+import { OAuth2Client } from 'google-auth-library';
 import { User } from '../../models/User.model';
 import { Donor } from '../../models/Donor.model';
 import { NGO } from '../../models/NGO.model';
@@ -19,27 +19,20 @@ import { logger } from '../../utils/logger';
 
 const router = Router();
 
+// Google OAuth2 client — verifies ID tokens server-side
+const googleClient = new OAuth2Client(env.GOOGLE_CLIENT_ID);
+
 // ============ SCHEMAS ============
 
-const registerSchema = z.object({
+const googleAuthSchema = z.object({
   body: z.object({
-    name: z.string().min(2, 'Name must be at least 2 characters').max(100),
-    email: z.string().email('Invalid email address'),
-    phone: z.string().min(10, 'Phone must be at least 10 digits').max(15).optional(),
-    password: z.string()
-      .min(8, 'Password must be at least 8 characters')
-      .regex(/[A-Z]/, 'Password must contain an uppercase letter')
-      .regex(/[a-z]/, 'Password must contain a lowercase letter')
-      .regex(/[0-9]/, 'Password must contain a number')
-      .regex(/[^A-Za-z0-9]/, 'Password must contain a special character'),
-    role: z.enum(['DONOR', 'NGO', 'VOLUNTEER', 'BENEFICIARY']),
-    // Donor-specific fields
+    credential: z.string().min(1, 'Google credential is required'),
+    role: z.enum(['DONOR', 'NGO', 'VOLUNTEER', 'BENEFICIARY']).optional(),
+    // Role-specific optional fields (used only on first sign-in / registration)
     businessName: z.string().optional(),
     donorType: z.enum(['RESTAURANT', 'HOTEL', 'SUPERMARKET', 'GROCERY', 'BAKERY', 'CATERING', 'INDIVIDUAL']).optional(),
-    // NGO-specific fields
     organizationName: z.string().optional(),
     registrationNumber: z.string().optional(),
-    // Location fields
     address: z.object({
       street: z.string().optional(),
       city: z.string().optional(),
@@ -52,37 +45,13 @@ const registerSchema = z.object({
   }),
 });
 
-const loginSchema = z.object({
-  body: z.object({
-    email: z.string().email('Invalid email address'),
-    password: z.string().min(1, 'Password is required'),
-  }),
-});
-
-const forgotPasswordSchema = z.object({
-  body: z.object({
-    email: z.string().email('Invalid email address'),
-  }),
-});
-
-const resetPasswordSchema = z.object({
-  body: z.object({
-    token: z.string(),
-    password: z.string()
-      .min(8, 'Password must be at least 8 characters')
-      .regex(/[A-Z]/, 'Must contain uppercase')
-      .regex(/[a-z]/, 'Must contain lowercase')
-      .regex(/[0-9]/, 'Must contain number'),
-  }),
-});
-
 // ============ HELPERS ============
 
 function generateAccessToken(userId: string, role: string): string {
   return jwt.sign(
     { userId, role },
     env.JWT_ACCESS_SECRET,
-    { expiresIn: env.JWT_ACCESS_EXPIRY || '15m' }
+    { expiresIn: env.JWT_ACCESS_EXPIRY || '15m' } as jwt.SignOptions
   );
 }
 
@@ -90,168 +59,159 @@ function generateRefreshToken(userId: string, role: string): string {
   return jwt.sign(
     { userId, role },
     env.JWT_REFRESH_SECRET,
-    { expiresIn: env.JWT_REFRESH_EXPIRY || '7d' }
+    { expiresIn: env.JWT_REFRESH_EXPIRY || '7d' } as jwt.SignOptions
   );
 }
 
-function generateVerificationToken(): string {
-  return crypto.randomBytes(32).toString('hex');
+function setRefreshCookie(res: any, refreshToken: string) {
+  res.cookie('refreshToken', refreshToken, {
+    httpOnly: true,
+    secure: env.NODE_ENV === 'production',
+    sameSite: 'lax' as const,
+    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    path: '/api/auth',
+  });
 }
 
 // ============ ROUTES ============
 
-// POST /api/auth/register
-router.post('/register', authLimiter, validateRequest(registerSchema), async (req, res, next) => {
+// POST /api/auth/google — unified sign-in + registration with Google
+router.post('/google', authLimiter, validateRequest(googleAuthSchema), async (req, res, next) => {
   try {
-    const { name, email, phone, password, role, businessName, donorType, organizationName, registrationNumber, address, latitude, longitude } = req.body;
+    const { credential, role, businessName, donorType, organizationName, registrationNumber, address, latitude, longitude } = req.body;
 
-    // Check if user already exists
-    const existingUser = await User.findOne({ email: email.toLowerCase() });
-    if (existingUser) {
-      throw new ConflictError('An account with this email already exists');
-    }
-
-    // Hash password
-    const salt = await bcrypt.genSalt(12);
-    const passwordHash = await bcrypt.hash(password, salt);
-
-    // Generate email verification token
-    const emailVerificationToken = generateVerificationToken();
-    const emailVerificationExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
-
-    // Create user
-    const user = await User.create({
-      name,
-      email: email.toLowerCase(),
-      phone,
-      passwordHash,
-      role,
-      accountStatus: AccountStatus.ACTIVE,
-      isEmailVerified: false, // In dev, we'll auto-verify
-      emailVerificationToken: crypto.createHash('sha256').update(emailVerificationToken).digest('hex'),
-      emailVerificationExpiry,
+    // Verify the Google ID token with Google's servers
+    const ticket = await googleClient.verifyIdToken({
+      idToken: credential,
+      audience: env.GOOGLE_CLIENT_ID,
     });
 
-    // Create role-specific profile
-    const locationData = latitude && longitude ? {
-      type: 'Point' as const,
-      coordinates: [longitude, latitude] as [number, number],
-    } : undefined;
-
-    if (role === UserRole.DONOR) {
-      await Donor.create({
-        userId: user._id,
-        businessName: businessName || name,
-        donorType: donorType || 'INDIVIDUAL',
-        address: address || {},
-        location: locationData,
-        verificationStatus: env.NODE_ENV === 'development' ? 'APPROVED' : 'NOT_SUBMITTED',
-        reliabilityScore: 85,
-      });
-    } else if (role === UserRole.NGO) {
-      await NGO.create({
-        userId: user._id,
-        organizationName: organizationName || name,
-        registrationNumber: registrationNumber || '',
-        address: address || {},
-        location: locationData,
-        acceptedFoodCategories: [],
-        storageFacilities: [],
-        maximumCapacity: 500,
-        availableCapacity: 500,
-        operatingHours: [],
-        transportationAvailability: false,
-        verificationStatus: env.NODE_ENV === 'development' ? 'APPROVED' : 'NOT_SUBMITTED',
-        reliabilityScore: 85,
-      });
-    } else if (role === UserRole.VOLUNTEER) {
-      await Volunteer.create({
-        userId: user._id,
-        address: address || {},
-        location: locationData,
-        vehicleType: 'BICYCLE',
-        availability: true,
-        verificationStatus: 'NOT_SUBMITTED',
-      });
-    } else if (role === UserRole.BENEFICIARY) {
-      await Beneficiary.create({
-        userId: user._id,
-        address: address || {},
-        location: locationData,
-      });
+    const payload = ticket.getPayload();
+    if (!payload || !payload.email || !payload.sub) {
+      throw new UnauthorizedError('Invalid Google token: missing email or subject');
     }
 
-    // In development, auto-verify email
-    if (env.NODE_ENV === 'development') {
-      user.isEmailVerified = true;
-      await user.save();
+    // Reject tokens not issued for our client
+    if (payload.aud !== env.GOOGLE_CLIENT_ID) {
+      throw new UnauthorizedError('Google token audience mismatch');
     }
 
-    // Generate tokens
-    const accessToken = generateAccessToken(user._id.toString(), user.role);
-    const refreshToken = generateRefreshToken(user._id.toString(), user.role);
+    const { sub: googleId, email, name, picture, email_verified } = payload;
 
-    // Store hashed refresh token
-    const hashedRefreshToken = crypto.createHash('sha256').update(refreshToken).digest('hex');
-    user.refreshTokens = [hashedRefreshToken];
-    await user.save();
+    if (!email_verified) {
+      throw new UnauthorizedError('Your Google account email must be verified to sign in.');
+    }
 
-    // Set refresh token as HTTP-only cookie
-    res.cookie('refreshToken', refreshToken, {
-      httpOnly: true,
-      secure: env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-      path: '/api/auth',
-    });
+    // Look up existing user by googleId first, then by email
+    let user = await User.findOne({ googleId });
 
-    const userResponse = {
-      _id: user._id,
-      name: user.name,
-      email: user.email,
-      phone: user.phone,
-      role: user.role,
-      profileImage: user.profileImage,
-      isEmailVerified: user.isEmailVerified,
-      accountStatus: user.accountStatus,
-    };
-
-    return successResponse(res, 'Registration successful', {
-      user: userResponse,
-      accessToken,
-    }, 201);
-  } catch (error) {
-    next(error);
-  }
-});
-
-// POST /api/auth/login
-router.post('/login', authLimiter, validateRequest(loginSchema), async (req, res, next) => {
-  try {
-    const { email, password } = req.body;
-
-    // Find user with password
-    const user = await User.findOne({ email: email.toLowerCase() }).select('+passwordHash');
     if (!user) {
-      throw new UnauthorizedError('Invalid email or password');
+      user = await User.findOne({ email: email.toLowerCase() });
     }
 
-    // Check account status
-    if (user.accountStatus === AccountStatus.SUSPENDED) {
-      throw new UnauthorizedError('Your account has been suspended. Please contact support.');
+    const isNewUser = !user;
+
+    if (user) {
+      // ---- Existing user: sign them in ----
+
+      // Check account status
+      if (user.accountStatus === AccountStatus.SUSPENDED) {
+        throw new UnauthorizedError('Your account has been suspended. Please contact support.');
+      }
+      if (user.accountStatus === AccountStatus.DEACTIVATED) {
+        throw new UnauthorizedError('Your account has been deactivated.');
+      }
+
+      // Link Google ID if not yet linked (email-only account from before migration)
+      if (!user.googleId) {
+        user.googleId = googleId;
+        user.authProvider = 'google';
+      }
+
+      // Update profile picture from Google if user doesn't have one
+      if (!user.profileImage && picture) {
+        user.profileImage = picture;
+      }
+
+      // Mark email as verified (Google already verified it)
+      if (!user.isEmailVerified && email_verified) {
+        user.isEmailVerified = true;
+      }
+
+    } else {
+      // ---- New user: register them ----
+
+      if (!role) {
+        // The frontend must send a role for first-time registration
+        return res.status(400).json({
+          success: false,
+          message: 'Role is required for new users. Please select a role and try again.',
+          errorCode: 'ROLE_REQUIRED',
+        });
+      }
+
+      user = await User.create({
+        name: name || email.split('@')[0],
+        email: email.toLowerCase(),
+        role,
+        googleId,
+        authProvider: 'google',
+        profileImage: picture || undefined,
+        accountStatus: AccountStatus.ACTIVE,
+        isEmailVerified: email_verified ?? true,
+      });
+
+      // Create role-specific profile
+      const locationData = latitude && longitude ? {
+        type: 'Point' as const,
+        coordinates: [longitude, latitude] as [number, number],
+      } : undefined;
+
+      if (role === UserRole.DONOR) {
+        await Donor.create({
+          userId: user._id,
+          businessName: businessName || user.name,
+          donorType: donorType || 'INDIVIDUAL',
+          address: address || {},
+          location: locationData,
+          verificationStatus: env.NODE_ENV === 'development' ? 'APPROVED' : 'NOT_SUBMITTED',
+          reliabilityScore: 85,
+        });
+      } else if (role === UserRole.NGO) {
+        await NGO.create({
+          userId: user._id,
+          organizationName: organizationName || user.name,
+          registrationNumber: registrationNumber || '',
+          address: address || {},
+          location: locationData,
+          acceptedFoodCategories: [],
+          storageFacilities: [],
+          maximumCapacity: 500,
+          availableCapacity: 500,
+          operatingHours: [],
+          transportationAvailability: false,
+          verificationStatus: env.NODE_ENV === 'development' ? 'APPROVED' : 'NOT_SUBMITTED',
+          reliabilityScore: 85,
+        });
+      } else if (role === UserRole.VOLUNTEER) {
+        await Volunteer.create({
+          userId: user._id,
+          address: address || {},
+          location: locationData,
+          vehicleType: 'BICYCLE',
+          availability: true,
+          verificationStatus: 'NOT_SUBMITTED',
+        });
+      } else if (role === UserRole.BENEFICIARY) {
+        await Beneficiary.create({
+          userId: user._id,
+          address: address || {},
+          location: locationData,
+        });
+      }
     }
 
-    if (user.accountStatus === AccountStatus.DEACTIVATED) {
-      throw new UnauthorizedError('Your account has been deactivated.');
-    }
-
-    // Verify password
-    const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
-    if (!isPasswordValid) {
-      throw new UnauthorizedError('Invalid email or password');
-    }
-
-    // Generate tokens
+    // Generate JWT tokens
     const accessToken = generateAccessToken(user._id.toString(), user.role);
     const refreshToken = generateRefreshToken(user._id.toString(), user.role);
 
@@ -263,13 +223,7 @@ router.post('/login', authLimiter, validateRequest(loginSchema), async (req, res
     await user.save();
 
     // Set refresh token cookie
-    res.cookie('refreshToken', refreshToken, {
-      httpOnly: true,
-      secure: env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-      path: '/api/auth',
-    });
+    setRefreshCookie(res, refreshToken);
 
     // Get role-specific profile
     let profile = null;
@@ -295,11 +249,15 @@ router.post('/login', authLimiter, validateRequest(loginSchema), async (req, res
       profile,
     };
 
-    return successResponse(res, 'Login successful', {
+    return successResponse(res, 'Authentication successful', {
       user: userResponse,
       accessToken,
-    });
-  } catch (error) {
+    }, isNewUser ? 201 : 200);
+  } catch (error: any) {
+    // Don't leak Google verification details
+    if (error.message?.includes('Token used too late') || error.message?.includes('Invalid token')) {
+      return next(new UnauthorizedError('Google authentication failed. Please try again.'));
+    }
     next(error);
   }
 });
@@ -366,102 +324,11 @@ router.post('/refresh', async (req, res, next) => {
     user.refreshTokens.push(newHashedToken);
     await user.save();
 
-    res.cookie('refreshToken', newRefreshToken, {
-      httpOnly: true,
-      secure: env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-      path: '/api/auth',
-    });
+    setRefreshCookie(res, newRefreshToken);
 
     return successResponse(res, 'Token refreshed', {
       accessToken: newAccessToken,
     });
-  } catch (error) {
-    next(error);
-  }
-});
-
-// POST /api/auth/verify-email
-router.post('/verify-email', async (req, res, next) => {
-  try {
-    const { token } = req.body;
-    if (!token) {
-      throw new ValidationError('Verification token is required');
-    }
-
-    const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
-    const user = await User.findOne({
-      emailVerificationToken: hashedToken,
-      emailVerificationExpiry: { $gt: new Date() },
-    });
-
-    if (!user) {
-      throw new ValidationError('Invalid or expired verification token');
-    }
-
-    user.isEmailVerified = true;
-    user.emailVerificationToken = undefined;
-    user.emailVerificationExpiry = undefined;
-    await user.save();
-
-    return successResponse(res, 'Email verified successfully');
-  } catch (error) {
-    next(error);
-  }
-});
-
-// POST /api/auth/forgot-password
-router.post('/forgot-password', authLimiter, validateRequest(forgotPasswordSchema), async (req, res, next) => {
-  try {
-    const { email } = req.body;
-    const user = await User.findOne({ email: email.toLowerCase() });
-
-    // Always return success to prevent email enumeration
-    if (!user) {
-      return successResponse(res, 'If an account exists with this email, a password reset link has been sent');
-    }
-
-    const resetToken = generateVerificationToken();
-    user.passwordResetToken = crypto.createHash('sha256').update(resetToken).digest('hex');
-    user.passwordResetExpiry = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
-    await user.save();
-
-    // TODO: Send email with reset link (requires SMTP config)
-    // In development, log the token
-    if (env.NODE_ENV === 'development') {
-      logger.info(`Password reset token for ${email}: ${resetToken}`);
-    }
-
-    return successResponse(res, 'If an account exists with this email, a password reset link has been sent');
-  } catch (error) {
-    next(error);
-  }
-});
-
-// POST /api/auth/reset-password
-router.post('/reset-password', validateRequest(resetPasswordSchema), async (req, res, next) => {
-  try {
-    const { token, password } = req.body;
-    const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
-
-    const user = await User.findOne({
-      passwordResetToken: hashedToken,
-      passwordResetExpiry: { $gt: new Date() },
-    });
-
-    if (!user) {
-      throw new ValidationError('Invalid or expired reset token');
-    }
-
-    const salt = await bcrypt.genSalt(12);
-    user.passwordHash = await bcrypt.hash(password, salt);
-    user.passwordResetToken = undefined;
-    user.passwordResetExpiry = undefined;
-    user.refreshTokens = []; // Invalidate all sessions
-    await user.save();
-
-    return successResponse(res, 'Password reset successful. Please login with your new password.');
   } catch (error) {
     next(error);
   }

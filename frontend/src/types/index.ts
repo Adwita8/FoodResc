@@ -453,15 +453,12 @@ export interface AuthResponse {
 }
 
 export interface LoginRequest {
-  email: string;
-  password: string;
+  credential: string;
+  role?: string;
 }
 
 export interface RegisterRequest {
-  name: string;
-  email: string;
-  password: string;
-  phone?: string;
+  credential: string;
   role: UserRole;
   businessName?: string;
   donorType?: DonorType;

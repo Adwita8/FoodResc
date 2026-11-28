@@ -17,6 +17,8 @@ const envSchema = z.object({
   JWT_ACCESS_EXPIRY: z.string().default('15m'),
   JWT_REFRESH_EXPIRY: z.string().default('7d'),
 
+  GOOGLE_CLIENT_ID: z.string().min(1, 'GOOGLE_CLIENT_ID is required'),
+
   REDIS_URL: z.string().default('redis://localhost:6379'),
 
   CLOUDINARY_CLOUD_NAME: z.string().optional().default(''),

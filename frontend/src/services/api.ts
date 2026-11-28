@@ -47,7 +47,11 @@ apiClient.interceptors.response.use(
 
     // If 401 Unauthorized and not already retrying
     if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
-      if (originalRequest.url?.includes('/auth/login') || originalRequest.url?.includes('/auth/refresh')) {
+      if (
+        originalRequest.url?.includes('/auth/login') ||
+        originalRequest.url?.includes('/auth/google') ||
+        originalRequest.url?.includes('/auth/refresh')
+      ) {
         return Promise.reject(error);
       }
 
@@ -100,13 +104,17 @@ apiClient.interceptors.response.use(
       }
     }
 
-    // Transform error for better client usability
-    const message =
-      (error.response?.data as { message?: string })?.message ||
-      error.message ||
-      'An unexpected error occurred';
+    // Transform error for better client usability while preserving response details
+    const data = error.response?.data as { message?: string; errorCode?: string } | undefined;
+    const message = data?.message || error.message || 'An unexpected error occurred';
+    const enrichedError = new Error(message) as Error & {
+      response?: AxiosError['response'];
+      errorCode?: string;
+    };
+    enrichedError.response = error.response;
+    enrichedError.errorCode = data?.errorCode;
 
-    return Promise.reject(new Error(message));
+    return Promise.reject(enrichedError);
   }
 );
 

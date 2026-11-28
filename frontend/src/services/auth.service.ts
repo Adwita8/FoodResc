@@ -1,20 +1,16 @@
 import apiClient from './api';
-import { ApiResponse, AuthResponse, LoginRequest, RegisterRequest, User } from '../types';
+import { ApiResponse, AuthResponse, User } from '../types';
 
 export const authService = {
   /**
-   * Log in user with email and password
+   * Authenticate with Google OAuth credential (sign-in or register)
    */
-  async login(credentials: LoginRequest): Promise<AuthResponse> {
-    const response = await apiClient.post<ApiResponse<AuthResponse>>('/auth/login', credentials);
-    return response.data.data;
-  },
-
-  /**
-   * Register a new user
-   */
-  async register(data: RegisterRequest): Promise<AuthResponse> {
-    const response = await apiClient.post<ApiResponse<AuthResponse>>('/auth/register', data);
+  async googleAuth(credential: string, role?: string, extraFields?: Record<string, unknown>): Promise<AuthResponse> {
+    const response = await apiClient.post<ApiResponse<AuthResponse>>('/auth/google', {
+      credential,
+      role,
+      ...extraFields,
+    });
     return response.data.data;
   },
 
@@ -47,37 +43,6 @@ export const authService = {
    */
   async getMe(): Promise<User> {
     const response = await apiClient.get<ApiResponse<User>>('/auth/me');
-    return response.data.data;
-  },
-
-  /**
-   * Verify email address with verification token
-   */
-  async verifyEmail(token: string): Promise<{ message: string }> {
-    const response = await apiClient.post<ApiResponse<{ message: string }>>('/auth/verify-email', {
-      token,
-    });
-    return response.data.data;
-  },
-
-  /**
-   * Request password reset link via email
-   */
-  async forgotPassword(email: string): Promise<{ message: string }> {
-    const response = await apiClient.post<ApiResponse<{ message: string }>>('/auth/forgot-password', {
-      email,
-    });
-    return response.data.data;
-  },
-
-  /**
-   * Reset password with reset token
-   */
-  async resetPassword(token: string, newPassword: string): Promise<{ message: string }> {
-    const response = await apiClient.post<ApiResponse<{ message: string }>>('/auth/reset-password', {
-      token,
-      newPassword,
-    });
     return response.data.data;
   },
 };

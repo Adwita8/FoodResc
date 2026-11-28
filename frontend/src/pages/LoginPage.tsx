@@ -1,45 +1,105 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
-import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
-import { HeartHandshake, Lock, Mail, ShieldAlert } from 'lucide-react';
+import { HeartHandshake, ShieldAlert } from 'lucide-react';
 import api from '../services/api';
+import {
+  GOOGLE_CLIENT_ID,
+  isGoogleClientConfigured,
+  loadGoogleIdentityScript,
+} from '../utils/googleAuth';
 
 export const LoginPage: React.FC = () => {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const googleBtnRef = useRef<HTMLDivElement>(null);
+  const isConfigured = isGoogleClientConfigured();
 
-  const { setAuth } = useAuthStore();
+  const { setAuth, isAuthenticated, user } = useAuthStore();
   const navigate = useNavigate();
 
-  const handleLogin = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
+  const navigateByRole = (role: string) => {
+    switch (role) {
+      case 'ADMIN': navigate('/admin'); break;
+      case 'DONOR': navigate('/donor'); break;
+      case 'NGO': navigate('/ngo'); break;
+      case 'VOLUNTEER': navigate('/volunteer'); break;
+      case 'BENEFICIARY': navigate('/beneficiary'); break;
+      default: navigate('/'); break;
+    }
+  };
+
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      navigateByRole(user.role);
+    }
+  }, [isAuthenticated, user]);
+
+  const handleGoogleResponse = async (response: { credential?: string }) => {
+    if (!response.credential) {
+      setError('Google did not return a valid credential. Please try again.');
+      return;
+    }
+
     setError(null);
     setIsLoading(true);
 
     try {
-      const res = await api.post('/auth/login', { email, password });
-      const { user, accessToken } = res.data.data;
-      setAuth(user, accessToken);
+      const res = await api.post('/auth/google', {
+        credential: response.credential,
+      });
 
-      // Redirect to appropriate dashboard based on role
-      switch (user.role) {
-        case 'ADMIN': navigate('/admin'); break;
-        case 'DONOR': navigate('/donor'); break;
-        case 'NGO': navigate('/ngo'); break;
-        case 'VOLUNTEER': navigate('/volunteer'); break;
-        case 'BENEFICIARY': navigate('/beneficiary'); break;
-        default: navigate('/'); break;
-      }
+      const { user: loggedInUser, accessToken } = res.data.data;
+      setAuth(loggedInUser, accessToken);
+      navigateByRole(loggedInUser.role);
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Login failed. Please verify credentials.');
+      const errorCode = err.errorCode || err.response?.data?.errorCode;
+      if (errorCode === 'ROLE_REQUIRED') {
+        navigate('/register?google_pending=true');
+      } else {
+        setError(err.message || err.response?.data?.message || 'Google sign-in failed. Please try again.');
+      }
     } finally {
       setIsLoading(false);
     }
   };
+
+  const callbackRef = useRef(handleGoogleResponse);
+  callbackRef.current = handleGoogleResponse;
+
+  useEffect(() => {
+    if (!isConfigured) return;
+
+    let cancelled = false;
+    loadGoogleIdentityScript()
+      .then(() => {
+        if (cancelled || !window.google || !googleBtnRef.current) return;
+        googleBtnRef.current.innerHTML = '';
+        window.google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          callback: (resp: { credential?: string }) => callbackRef.current(resp),
+          auto_select: false,
+          cancel_on_tap_outside: true,
+        });
+        window.google.accounts.id.renderButton(googleBtnRef.current, {
+          theme: 'filled_black',
+          size: 'large',
+          shape: 'pill',
+          width: 350,
+          text: 'signin_with',
+          logo_alignment: 'center',
+        });
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setError('Unable to load Google Sign-In. Please check your internet connection.');
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isConfigured]);
 
   return (
     <div className="min-h-screen bg-[#072B2B] flex flex-col justify-center items-center px-4 py-12 relative overflow-hidden text-slate-100">
@@ -67,38 +127,31 @@ export const LoginPage: React.FC = () => {
             </div>
           )}
 
-          <form onSubmit={handleLogin} className="space-y-4">
-            <Input
-              label="Email Address"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="name@organization.org"
-              required
-              leftIcon={<Mail className="w-4 h-4" />}
-            />
+          {!isConfigured ? (
+            <div className="p-4 rounded-xl bg-amber-950/50 border border-amber-700/60 text-amber-200 text-xs space-y-2">
+              <p className="font-semibold text-amber-300">Google OAuth Client ID is not configured</p>
+              <p>
+                Set a valid Google OAuth Web Client ID in{' '}
+                <code className="text-amber-100 bg-black/30 px-1 rounded">frontend/.env</code> (
+                <code className="text-amber-100 bg-black/30 px-1 rounded">VITE_GOOGLE_CLIENT_ID</code>) and{' '}
+                <code className="text-amber-100 bg-black/30 px-1 rounded">backend/.env</code> (
+                <code className="text-amber-100 bg-black/30 px-1 rounded">GOOGLE_CLIENT_ID</code>), then restart both servers.
+              </p>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-4">
+              <p className="text-sm text-slate-300 text-center">
+                Sign in with your Google account to continue
+              </p>
 
-            <Input
-              label="Password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              required
-              leftIcon={<Lock className="w-4 h-4" />}
-            />
+              {/* Google Sign-In Button */}
+              <div ref={googleBtnRef} className="flex justify-center" />
 
-            <Button
-              type="submit"
-              variant="primary"
-              size="md"
-              className="w-full rounded-xl mt-2 font-semibold shadow-emerald-500/30"
-              isLoading={isLoading}
-            >
-              Sign In
-            </Button>
-          </form>
-
+              {isLoading && (
+                <p className="text-xs text-emerald-300 animate-pulse">Signing you in…</p>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Footer link */}
